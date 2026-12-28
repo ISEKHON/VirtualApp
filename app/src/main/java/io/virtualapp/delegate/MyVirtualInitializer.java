@@ -1,15 +1,28 @@
 package io.virtualapp.delegate;
 
-import android.app.Application;
+import android.content.Context;
 
 import com.lody.virtual.client.core.VirtualCore;
 
-/**
- * @author weishu
- * @date 2019/2/25.
- */
+import io.virtualapp.hook.CameraHookManager;
+
 public class MyVirtualInitializer extends BaseVirtualInitializer {
-    public MyVirtualInitializer(Application application, VirtualCore core) {
-        super(application, core);
+
+    @Override
+    public void onMainProcess() {
+        super.onMainProcess();
+    }
+
+    @Override
+    public void onChildProcess() {
+        super.onChildProcess();
+    }
+
+    @Override
+    public void onVirtualProcess() {
+        super.onVirtualProcess();
+        Context ctx = VirtualCore.get().getContext();
+        String currentPkg = VirtualCore.get().getCurrentPackage();
+        CameraHookManager.init(ctx, currentPkg);
     }
 }
