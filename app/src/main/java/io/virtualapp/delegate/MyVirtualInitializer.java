@@ -1,5 +1,6 @@
 package io.virtualapp.delegate;
 
+import android.app.Application;
 import android.content.Context;
 
 import com.lody.virtual.client.core.VirtualCore;
@@ -7,6 +8,10 @@ import com.lody.virtual.client.core.VirtualCore;
 import io.virtualapp.hook.CameraHookManager;
 
 public class MyVirtualInitializer extends BaseVirtualInitializer {
+
+    public MyVirtualInitializer(Application application, VirtualCore core) {
+        super(application, core);
+    }
 
     @Override
     public void onMainProcess() {
@@ -21,8 +26,8 @@ public class MyVirtualInitializer extends BaseVirtualInitializer {
     @Override
     public void onVirtualProcess() {
         super.onVirtualProcess();
-        Context ctx = VirtualCore.get().getContext();
-        String currentPkg = VirtualCore.get().getCurrentPackage();
-        CameraHookManager.init(ctx, currentPkg);
+        Context context = application.getApplicationContext();
+        String processName = Application.getProcessName();
+        CameraHookManager.init(context, processName);
     }
 }
