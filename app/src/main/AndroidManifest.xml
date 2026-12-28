@@ -102,7 +102,7 @@
 
         <activity
             android:name=".sys.ShareBridgeActivity"
-            android:configChanges="keyboard|keyboardhidden|orientation"
+            android:configChanges="keyboard|keyboardHidden|orientation"
             android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/shared_to_vxp"
@@ -112,14 +112,14 @@
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimetype="*/*" />
+                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
 
         <activity
             android:name=".sys.InstallerActivity"
             android:allowTaskReparenting="true"
-            android:configChanges="keyboard|keyboardhidden|orientation"
+            android:configChanges="keyboard|keyboardHidden|orientation"
             android:excludeFromRecents="true"
             android:exported="false"
             android:icon="@mipmap/ic_launcher"
@@ -138,7 +138,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:scheme="file" />
-                <data android:mimetype="application/vnd.android.package-archive" />
+                <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
 
             <intent-filter>
@@ -146,7 +146,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:scheme="content" />
-                <data android:mimetype="application/vnd.android.package-archive" />
+                <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
         </activity-alias>
 
