@@ -178,18 +178,8 @@ public final class CameraHookManager {
                                     for (int i = 0; i < guestOutputs.size(); i++) {
                                         replacements.put(guestOutputs.get(i), session.getCameraSurfaces().get(i));
                                     }
-                                    java.util.List<OutputConfiguration> routedConfigs = new java.util.ArrayList<>();
-                                    for (Object item : originalConfigs) {
-                                        if (!(item instanceof OutputConfiguration)) continue;
-                                        OutputConfiguration output = (OutputConfiguration) item;
-                                        for (Surface surface : output.getSurfaces()) {
-                                            Surface sink = replacements.get(surface);
-                                            if (sink != null) {
-                                                OutputConfiguration replacement = new OutputConfiguration(sink);
-                                                routedConfigs.add(replacement);
-                                            }
-                                        }
-                                    }
+                                    java.util.List<OutputConfiguration> routedConfigs =
+                                            routeOutputConfigurations(originalConfigs, replacements);
                                     param.args[0] = routedConfigs;
                                     Log.i(TAG, "Camera2 OutputConfiguration session routed; outputs=" + guestOutputs.size());
                                 } catch (Throwable error) {
@@ -230,15 +220,8 @@ public final class CameraHookManager {
                                     for (int i = 0; i < guestOutputs.size(); i++) {
                                         replacements.put(guestOutputs.get(i), session.getCameraSurfaces().get(i));
                                     }
-                                    for (OutputConfiguration output : original.getOutputConfigurations()) {
-                                        for (Surface surface : output.getSurfaces()) {
-                                            Surface sink = replacements.get(surface);
-                                            if (sink != null) {
-                                                OutputConfiguration replacement = new OutputConfiguration(sink);
-                                                replacementConfigs.add(replacement);
-                                            }
-                                        }
-                                    }
+                                    replacementConfigs.addAll(routeOutputConfigurations(
+                                            original.getOutputConfigurations(), replacements));
                                     SessionConfiguration routed = new SessionConfiguration(
                                             original.getSessionType(), replacementConfigs,
                                             original.getExecutor(), original.getStateCallback());
@@ -259,10 +242,13 @@ public final class CameraHookManager {
                 Method addTarget = CaptureRequest.Builder.class.getDeclaredMethod("addTarget", Surface.class);
                 XposedBridge.hookMethod(addTarget, new XC_MethodHook() {
                     @Override protected void beforeHookedMethod(MethodHookParam param) {
-                        if (param.args == null || param.args.length != 1
-                                || !(param.args[0] instanceof Surface)) return;
-                        Surface replacement = CAMERA2_SURFACE_MAP.get((Surface) param.args[0]);
-                        if (replacement != null && replacement.isValid()) param.args[0] = replacement;
+                        replaceCamera2CaptureTarget(param);
+                    }
+                });
+                Method removeTarget = CaptureRequest.Builder.class.getDeclaredMethod("removeTarget", Surface.class);
+                XposedBridge.hookMethod(removeTarget, new XC_MethodHook() {
+                    @Override protected void beforeHookedMethod(MethodHookParam param) {
+                        replaceCamera2CaptureTarget(param);
                     }
                 });
 
@@ -278,6 +264,51 @@ public final class CameraHookManager {
                 Log.e(TAG, "Camera2 hooks unavailable; Camera2 replacement remains inactive", error);
             }
         }
+    }
+
+    /**
+     * Rebuilds Camera2 outputs without discarding OutputConfiguration metadata.
+     * On API 26+ the copy constructor retains sharing, physical-camera and
+     * stream configuration attributes; only the guest Surface references change.
+     */
+    private static java.util.List<OutputConfiguration> routeOutputConfigurations(
+            java.util.List<?> originals, java.util.Map<Surface, Surface> replacements) {
+        java.util.List<OutputConfiguration> routed = new java.util.ArrayList<>();
+        if (originals == null) return routed;
+        for (Object item : originals) {
+            if (!(item instanceof OutputConfiguration)) continue;
+            OutputConfiguration original = (OutputConfiguration) item;
+            boolean changed = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                OutputConfiguration copy = new OutputConfiguration(original);
+                for (Surface guest : original.getSurfaces()) {
+                    Surface sink = replacements.get(guest);
+                    if (sink != null && sink.isValid()) {
+                        copy.removeSurface(guest);
+                        copy.addSurface(sink);
+                        changed = true;
+                    }
+                }
+                routed.add(changed ? copy : original);
+            } else {
+                for (Surface guest : original.getSurfaces()) {
+                    Surface sink = replacements.get(guest);
+                    if (sink != null && sink.isValid()) {
+                        routed.add(new OutputConfiguration(sink));
+                        changed = true;
+                    }
+                }
+                if (!changed) routed.add(original);
+            }
+        }
+        return routed;
+    }
+
+    private static void replaceCamera2CaptureTarget(XC_MethodHook.MethodHookParam param) {
+        if (param.args == null || param.args.length != 1
+                || !(param.args[0] instanceof Surface)) return;
+        Surface replacement = CAMERA2_SURFACE_MAP.get((Surface) param.args[0]);
+        if (replacement != null && replacement.isValid()) param.args[0] = replacement;
     }
 
     private static boolean isFrontCamera(Context context, Object device) {
@@ -524,6 +555,31 @@ public final class CameraHookManager {
                     }
                 });
 
+                Method stopPreview = Camera.class.getDeclaredMethod("stopPreview");
+                XposedBridge.hookMethod(stopPreview, new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
+                        if (!param.hasThrowable() && param.thisObject instanceof Camera) {
+                            CameraSession session = CAMERA_SESSIONS.get((Camera) param.thisObject);
+                            if (session != null) session.pauseVideo();
+                        }
+                    }
+                });
+
+                Method startPreview = Camera.class.getDeclaredMethod("startPreview");
+                XposedBridge.hookMethod(startPreview, new XC_MethodHook() {
+                    @Override protected void afterHookedMethod(MethodHookParam param) {
+                        if (!param.hasThrowable() && param.thisObject instanceof Camera) {
+                            CameraSession session = CAMERA_SESSIONS.get((Camera) param.thisObject);
+                            if (session != null) {
+                                try { session.resumeVideo(); }
+                                catch (Throwable error) {
+                                    Log.e(TAG, "Unable to resume virtual Camera1 preview", error);
+                                }
+                            }
+                        }
+                    }
+                });
+
                 Method release = Camera.class.getDeclaredMethod("release");
                 XposedBridge.hookMethod(release, new XC_MethodHook() {
                     @Override
@@ -599,6 +655,7 @@ public final class CameraHookManager {
         private Surface cameraSinkSurface;
         private VideoFrameFeeder feeder;
         private CameraPreviewRenderer renderer;
+        private String activeVideoPath;
 
         CameraSession(SurfaceTexture guestTexture) {
             this.guestTexture = guestTexture;
@@ -640,18 +697,30 @@ public final class CameraHookManager {
             }
             // Decoder writes once into an EGL input; renderer applies transforms
             // and fans the same decoded frame out to the guest output Surface.
-            renderer = new CameraPreviewRenderer(
-                    java.util.Collections.singletonList(decoderSurface),
-                    mirrorFront, rotationDegrees);
-            feeder = new VideoFrameFeeder(path, renderer.getInputSurface());
-            feeder.start();
+            activeVideoPath = path;
+            if (renderer == null) {
+                renderer = new CameraPreviewRenderer(
+                        java.util.Collections.singletonList(decoderSurface),
+                        mirrorFront, rotationDegrees);
+            }
+            resumeVideo();
         }
 
-        void stop() {
+        void pauseVideo() {
             if (feeder != null) {
                 feeder.stop();
                 feeder = null;
             }
+        }
+
+        void resumeVideo() {
+            if (renderer == null || feeder != null || TextUtils.isEmpty(activeVideoPath)) return;
+            feeder = new VideoFrameFeeder(activeVideoPath, renderer.getInputSurface());
+            feeder.start();
+        }
+
+        void stop() {
+            pauseVideo();
             if (renderer != null) {
                 renderer.stop();
                 renderer = null;
