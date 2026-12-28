@@ -21,10 +21,19 @@ import android.support.v7.widget.Toolbar;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.Menu;
+import android.view.Gravity;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.Toast;
+import android.widget.TextView;
+import android.support.design.widget.NavigationView;
+import android.support.v4.widget.DrawerLayout;
+import android.support.v7.app.ActionBarDrawerToggle;
+import io.virtualapp.camera.CameraSettingsActivity;
+import io.virtualapp.settings.AppManageActivity;
+import io.virtualapp.settings.TaskManageActivity;
+import io.virtualapp.settings.RecommendPluginActivity;
 
 import com.lody.virtual.client.core.VirtualCore;
 
@@ -66,13 +75,15 @@ public class NewHomeActivity extends AppCompatActivity {
         Toolbar toolbar = findViewById(R.id.home_toolbar);
         setSupportActionBar(toolbar);
 
+        setupNavigation(toolbar);
+
         // Views
         mRecyclerView = findViewById(R.id.home_recycler_view);
         mProgressBar = findViewById(R.id.home_progress_bar);
         mEmptyView = findViewById(R.id.home_empty_view);
         mFab = findViewById(R.id.home_fab_add);
 
-        GridLayoutManager layoutManager = new GridLayoutManager(this, 4);
+        GridLayoutManager layoutManager = new GridLayoutManager(this, 3);
         layoutManager.setItemPrefetchEnabled(true);
         layoutManager.setInitialPrefetchItemCount(8);
         mRecyclerView.setLayoutManager(layoutManager);
@@ -215,7 +226,56 @@ public class NewHomeActivity extends AppCompatActivity {
         }));
     }
 
+    private void setupNavigation(Toolbar toolbar) {
+        DrawerLayout drawer = findViewById(R.id.home_drawer);
+        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(this, drawer, toolbar,
+                R.string.app_name, R.string.app_name);
+        drawer.addDrawerListener(toggle);
+        toggle.syncState();
+        NavigationView nav = findViewById(R.id.home_nav);
+        nav.setNavigationItemSelectedListener(item -> {
+            drawer.closeDrawers();
+            open(item.getItemId());
+            return true;
+        });
+        findViewById(R.id.dash_add).setOnClickListener(v -> open(R.id.nav_add));
+        findViewById(R.id.dash_camera).setOnClickListener(v -> open(R.id.nav_camera));
+        findViewById(R.id.dash_settings).setOnClickListener(v -> open(R.id.nav_settings));
+    }
+
+    private void open(int id) {
+        if (id == R.id.nav_add) {
+            ListAppActivity.gotoListApp(this);
+        } else if (id == R.id.nav_manage) {
+            startActivity(new Intent(this, AppManageActivity.class));
+        } else if (id == R.id.nav_tasks) {
+            startActivity(new Intent(this, TaskManageActivity.class));
+        } else if (id == R.id.nav_plugins) {
+            startActivity(new Intent(this, RecommendPluginActivity.class));
+        } else if (id == R.id.nav_camera) {
+            startActivity(new Intent(this, CameraSettingsActivity.class));
+        } else if (id == R.id.nav_refresh) {
+            loadApps();
+        } else if (id == R.id.nav_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+        } else if (id == R.id.nav_reboot) {
+            Toolbar toolbar = findViewById(R.id.home_toolbar);
+            toolbar.getMenu().performIdentifierAction(R.id.main_reboot, 0);
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        DrawerLayout drawer = findViewById(R.id.home_drawer);
+        if (drawer.isDrawerOpen(Gravity.START)) {
+            drawer.closeDrawers();
+        } else {
+            super.onBackPressed();
+        }
+    }
+
     private void updateEmptyView() {
+        ((TextView) findViewById(R.id.dash_count)).setText("Installed apps: " + mAdapter.getItemCount());
         if (mAdapter.getItemCount() == 0) {
             mEmptyView.setVisibility(View.VISIBLE);
             mRecyclerView.setVisibility(View.GONE);

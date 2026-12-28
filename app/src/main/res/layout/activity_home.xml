@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<android.support.v4.widget.DrawerLayout
+    android:id="@+id/home_drawer" xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_app_gradient">
 
+    <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -15,11 +17,24 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="?attr/actionBarSize"
-            android:background="@android:color/transparent"
+            android:background="@color/colorPrimary"
             android:theme="@style/ToolBarColorStyle"
             app:title="@string/app_name"
             app:subtitleTextColor="@color/white"
             app:titleTextColor="@color/white" />
+
+        <TextView android:id="@+id/dash_count" style="@style/DashCard"
+            android:layout_width="match_parent" android:layout_weight="0"
+            android:text="Installed apps: 0" android:textSize="20sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:paddingLeft="8dp" android:paddingRight="8dp">
+            <TextView android:id="@+id/dash_add" style="@style/DashCard" android:text="Add app" />
+            <TextView android:id="@+id/dash_camera" style="@style/DashCard" android:text="Camera" />
+            <TextView android:id="@+id/dash_settings" style="@style/DashCard" android:text="Settings" />
+        </LinearLayout>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:padding="14dp" android:text="App Vault" android:textSize="18sp"
+            android:textStyle="bold" android:textColor="@color/primary_text" />
 
         <!-- Empty state -->
         <LinearLayout
@@ -68,6 +83,11 @@
         android:layout_gravity="end|bottom"
         android:layout_margin="24dp"
         android:src="@drawable/ic_add"
-        app:backgroundTint="@color/colorAccent" />
+        app:backgroundTint="@color/colorAccent" />    </FrameLayout>
 
-</FrameLayout>
+    <android.support.design.widget.NavigationView
+        android:id="@+id/home_nav" android:layout_width="280dp"
+        android:layout_height="match_parent" android:layout_gravity="start"
+        android:background="@color/white" app:itemTextAppearance="@style/DrawerText"
+        app:itemTextColor="@color/primary_text" app:menu="@menu/drawer_menu" />
+</android.support.v4.widget.DrawerLayout>
