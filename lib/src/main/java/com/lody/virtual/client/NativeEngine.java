@@ -32,6 +32,9 @@ public class NativeEngine {
     private static Map<String, InstalledAppInfo> sDexOverrideMap;
 
     private static boolean sFlag = false;
+    // Android 17 may call Binder.getCallingUid() from PropertyInvalidatedCache.
+    // Guard this callback because it can perform Binder IPC back into the host.
+    private static final ThreadLocal<Boolean> sCallingUidReentry = new ThreadLocal<>();
 
     private static final String LIB_NAME = "va++";
 
@@ -179,19 +182,32 @@ public class NativeEngine {
     }
 
     public static int onGetCallingUid(int originUid) {
-        int callingPid = Binder.getCallingPid();
-        if (callingPid == Process.myPid()) {
+        // Break recursive Binder.getCallingUid() -> PropertyInvalidatedCache -> Binder.getCallingUid()
+        // paths without changing the original system result for the nested call.
+        if (Boolean.TRUE.equals(sCallingUidReentry.get())) {
+            return originUid;
+        }
+        sCallingUidReentry.set(true);
+        try {
+            int callingPid = Binder.getCallingPid();
+            if (callingPid == Process.myPid()) {
+                return VClientImpl.get().getBaseVUid();
+            }
+            if (callingPid == VirtualCore.get().getSystemPid()) {
+                return Process.SYSTEM_UID;
+            }
+            int vuid = VActivityManager.get().getUidByPid(callingPid);
+            if (vuid != -1) {
+                return VUserHandle.getAppId(vuid);
+            }
+            VLog.w(TAG, String.format("Unknown uid: %s", callingPid));
             return VClientImpl.get().getBaseVUid();
+        } catch (Throwable error) {
+            VLog.e(TAG, "onGetCallingUid failed; preserving original UID", error);
+            return originUid;
+        } finally {
+            sCallingUidReentry.remove();
         }
-        if (callingPid == VirtualCore.get().getSystemPid()) {
-            return Process.SYSTEM_UID;
-        }
-        int vuid = VActivityManager.get().getUidByPid(callingPid);
-        if (vuid != -1) {
-            return VUserHandle.getAppId(vuid);
-        }
-        VLog.w(TAG, String.format("Unknown uid: %s", callingPid));
-        return VClientImpl.get().getBaseVUid();
     }
 
     public static void onOpenDexFileNative(String[] params) {
