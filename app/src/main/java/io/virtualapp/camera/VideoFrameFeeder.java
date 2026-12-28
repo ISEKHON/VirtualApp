@@ -5,6 +5,7 @@ import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.util.Log;
 import android.view.Surface;
 
 import java.io.IOException;
@@ -12,28 +13,37 @@ import java.nio.ByteBuffer;
 
 public final class VideoFrameFeeder {
 
+    private static final String TAG = "CodeOrbitVideoFeeder";
+    private static final long CODEC_TIMEOUT_US = 10_000L;
+
     private final String videoPath;
     private final Surface outputSurface;
 
-    private HandlerThread decodeThread;
-    private Handler decodeHandler;
+    private volatile HandlerThread decodeThread;
+    private volatile Handler decodeHandler;
     private MediaExtractor extractor;
     private MediaCodec codec;
-    private volatile boolean running = false;
+    private volatile boolean running;
 
     public VideoFrameFeeder(String videoPath, Surface outputSurface) {
         this.videoPath = videoPath;
         this.outputSurface = outputSurface;
     }
 
-    public void start() {
-        if (running) {
+    public synchronized void start() {
+        if (running || decodeThread != null) {
             return;
         }
+        if (videoPath == null || videoPath.trim().isEmpty()
+                || outputSurface == null || !outputSurface.isValid()) {
+            throw new IllegalArgumentException("A readable video path and valid output Surface are required");
+        }
+
         running = true;
-        decodeThread = new HandlerThread("CodeOrbitVideoFeeder");
-        decodeThread.start();
-        decodeHandler = new Handler(decodeThread.getLooper());
+        HandlerThread thread = new HandlerThread("CodeOrbitVideoFeeder");
+        decodeThread = thread;
+        thread.start();
+        decodeHandler = new Handler(thread.getLooper());
         decodeHandler.post(this::decodeLoop);
     }
 
@@ -55,6 +65,7 @@ public final class VideoFrameFeeder {
             }
 
             if (videoTrack < 0 || format == null) {
+                Log.e(TAG, "No video track found: " + videoPath);
                 return;
             }
 
@@ -66,86 +77,133 @@ public final class VideoFrameFeeder {
 
             MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
             boolean inputDone = false;
-            long startMs = System.currentTimeMillis();
+            long playbackStartMs = System.currentTimeMillis();
+            long firstPresentationTimeUs = -1L;
 
             while (running) {
                 if (!inputDone) {
-                    int inputIndex = codec.dequeueInputBuffer(10_000);
+                    int inputIndex = codec.dequeueInputBuffer(CODEC_TIMEOUT_US);
                     if (inputIndex >= 0) {
                         ByteBuffer inputBuffer = codec.getInputBuffer(inputIndex);
+                        if (inputBuffer == null) {
+                            codec.queueInputBuffer(inputIndex, 0, 0, 0,
+                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                            inputDone = true;
+                            continue;
+                        }
+                        inputBuffer.clear();
                         int sampleSize = extractor.readSampleData(inputBuffer, 0);
                         if (sampleSize < 0) {
-                            codec.queueInputBuffer(
-                                    inputIndex,
-                                    0,
-                                    0,
-                                    0,
-                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM
-                            );
+                            codec.queueInputBuffer(inputIndex, 0, 0, 0,
+                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                             inputDone = true;
                         } else {
                             long presentationTimeUs = extractor.getSampleTime();
-                            codec.queueInputBuffer(inputIndex, 0, sampleSize, presentationTimeUs, 0);
+                            codec.queueInputBuffer(inputIndex, 0, sampleSize,
+                                    presentationTimeUs, 0);
                             extractor.advance();
                         }
                     }
                 }
 
-                int outputIndex = codec.dequeueOutputBuffer(bufferInfo, 10_000);
+                int outputIndex = codec.dequeueOutputBuffer(bufferInfo, CODEC_TIMEOUT_US);
                 if (outputIndex >= 0) {
-                    long sleepMs = (bufferInfo.presentationTimeUs / 1000L)
-                            - (System.currentTimeMillis() - startMs);
-                    if (sleepMs > 0 && sleepMs < 1000) {
-                        try {
-                            Thread.sleep(sleepMs);
-                        } catch (InterruptedException ignored) {
+                    if (firstPresentationTimeUs < 0 && bufferInfo.size > 0) {
+                        firstPresentationTimeUs = bufferInfo.presentationTimeUs;
+                        playbackStartMs = System.currentTimeMillis();
+                    }
+
+                    if (bufferInfo.size > 0 && firstPresentationTimeUs >= 0) {
+                        long frameElapsedMs =
+                                (bufferInfo.presentationTimeUs - firstPresentationTimeUs) / 1000L;
+                        long sleepMs = frameElapsedMs -
+                                (System.currentTimeMillis() - playbackStartMs);
+                        if (sleepMs > 0) {
+                            try {
+                                Thread.sleep(Math.min(sleepMs, 250L));
+                            } catch (InterruptedException interrupted) {
+                                Thread.currentThread().interrupt();
+                                if (!running) {
+                                    break;
+                                }
+                            }
                         }
                     }
 
-                    boolean render = bufferInfo.size > 0;
+                    boolean render = running && bufferInfo.size > 0;
                     codec.releaseOutputBuffer(outputIndex, render);
 
                     if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
                         extractor.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
                         codec.flush();
                         inputDone = false;
-                        startMs = System.currentTimeMillis();
+                        firstPresentationTimeUs = -1L;
+                        playbackStartMs = System.currentTimeMillis();
                     }
                 }
             }
-        } catch (IOException | IllegalStateException ignored) {
+        } catch (IOException | IllegalStateException | SecurityException error) {
+            Log.e(TAG, "Video decoding stopped", error);
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Unexpected video decoder failure", error);
         } finally {
             releaseResources();
+            synchronized (this) {
+                running = false;
+                decodeHandler = null;
+                decodeThread = null;
+            }
         }
     }
 
+    /**
+     * Requests a clean stop. Codec and extractor are released only by the
+     * decoder thread in its finally block, avoiding concurrent MediaCodec use.
+     */
     public void stop() {
         running = false;
-        if (decodeHandler != null) {
-            decodeHandler.removeCallbacksAndMessages(null);
+        Handler handler = decodeHandler;
+        if (handler != null) {
+            handler.removeCallbacksAndMessages(null);
         }
-        if (decodeThread != null) {
-            decodeThread.quitSafely();
-            decodeThread = null;
+
+        HandlerThread thread = decodeThread;
+        if (thread != null) {
+            thread.quitSafely();
+            if (Thread.currentThread() != thread) {
+                try {
+                    thread.join(2_000L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+                if (thread.isAlive()) {
+                    thread.interrupt();
+                }
+            }
         }
-        releaseResources();
     }
 
     private void releaseResources() {
-        if (codec != null) {
+        MediaCodec activeCodec = codec;
+        codec = null;
+        if (activeCodec != null) {
             try {
-                codec.stop();
-                codec.release();
-            } catch (IllegalStateException ignored) {
-            }
-            codec = null;
-        }
-        if (extractor != null) {
-            try {
-                extractor.release();
+                activeCodec.stop();
             } catch (RuntimeException ignored) {
             }
-            extractor = null;
+            try {
+                activeCodec.release();
+            } catch (RuntimeException ignored) {
+            }
+        }
+
+        MediaExtractor activeExtractor = extractor;
+        extractor = null;
+        if (activeExtractor != null) {
+            try {
+                activeExtractor.release();
+            } catch (RuntimeException ignored) {
+            }
         }
     }
 }
