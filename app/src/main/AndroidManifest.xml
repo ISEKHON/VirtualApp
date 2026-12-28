@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- Android 14+ requires per-type foreground service permissions -->
+    <!-- android 14+ requires per-type foreground service permissions -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <!-- Android 13+ requires POST_NOTIFICATIONS permission -->
+    <!-- android 13+ requires POST_NOTIFICATIONS permission -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -41,7 +41,7 @@
             tools:replace="android:value" />
 
         <meta-data
-            android:name="android.support.VERSION"
+            android:name="android.support.version"
             android:value="com.android.support:design:25.4.0"
             tools:replace="android:value" />
 
@@ -77,7 +77,6 @@
             android:screenOrientation="portrait"
             android:theme="@style/AppTheme" />
 
-
         <activity
             android:name=".settings.RecommendPluginActivity"
             android:label="@string/settings_plugin_recommend"
@@ -108,7 +107,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="*/*" />
+                <data android:mimetype="*/*" />
             </intent-filter>
         </activity>
 
@@ -134,7 +133,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:scheme="file" />
-                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimetype="application/vnd.android.package-archive" />
             </intent-filter>
 
             <intent-filter>
@@ -142,21 +141,24 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:scheme="content" />
-                <data android:mimeType="application/vnd.android.package-archive" />
+                <data android:mimetype="application/vnd.android.package-archive" />
             </intent-filter>
         </activity-alias>
-
-
 
         <receiver
             android:name=".dev.CmdReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
-                <action android:name="${applicationId}.CMD" />
+                <action android:name="${applicationId}.cmd" />
             </intent-filter>
         </receiver>
-    </application>
 
+        <!-- ধাপ ৩: Camera Replace Config Provider -->
+        <provider
+            android:name=".camera.CameraConfigProvider"
+            android:authorities="${applicationId}.camera.config.provider"
+            android:exported="false" />
+    </application>
 
 </manifest>
