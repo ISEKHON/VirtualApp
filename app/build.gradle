@@ -69,7 +69,7 @@ dependencies {
     implementation 'com.android.support:support-core-utils:28.0.0'
     implementation 'com.android.support:recyclerview-v7:28.0.0'
     implementation 'com.android.support:design:28.0.0'
-    implementation 'com.airbnb.android:lottie:2.8.0'
+    implementation 'com.airbnb.android:lottie:2.7.0'
     //Promise Support
     implementation 'org.jdeferred:jdeferred-android-aar:1.2.4'
     // ThirdParty
