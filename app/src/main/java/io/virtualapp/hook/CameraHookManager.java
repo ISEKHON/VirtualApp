@@ -164,7 +164,7 @@ public final class CameraHookManager {
                                 java.util.List<Surface> guestOutputs = new java.util.ArrayList<>();
                                 for (Object item : originalConfigs) {
                                     if (item instanceof OutputConfiguration) {
-                                        for (Surface surface : ((OutputConfiguration) item).getSurfaces()) {
+                                        for (Surface surface : getOutputSurfacesCompat((OutputConfiguration) item)) {
                                             if (surface != null && !guestOutputs.contains(surface)) guestOutputs.add(surface);
                                         }
                                     }
@@ -207,7 +207,7 @@ public final class CameraHookManager {
                                 java.util.List<Surface> guestOutputs = new java.util.ArrayList<>();
                                 java.util.List<OutputConfiguration> replacementConfigs = new java.util.ArrayList<>();
                                 for (OutputConfiguration output : original.getOutputConfigurations()) {
-                                    for (Surface surface : output.getSurfaces()) {
+                                    for (Surface surface : getOutputSurfacesCompat(output)) {
                                         if (surface != null && !guestOutputs.contains(surface)) guestOutputs.add(surface);
                                     }
                                 }
@@ -267,6 +267,22 @@ public final class CameraHookManager {
     }
 
     /**
+     * OutputConfiguration.getSurfaces() and surface sharing are API 26+.
+     * API 24-25 expose only the primary surface through getSurface().
+     */
+    private static java.util.List<Surface> getOutputSurfacesCompat(
+            OutputConfiguration configuration) {
+        if (configuration == null) return java.util.Collections.emptyList();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return configuration.getSurfaces();
+        }
+        Surface surface = configuration.getSurface();
+        return surface == null
+                ? java.util.Collections.<Surface>emptyList()
+                : java.util.Collections.singletonList(surface);
+    }
+
+    /**
      * Rebuild Camera2 output configurations using APIs available in compileSdk 34.
      * OutputConfiguration has no public copy constructor in this SDK. Recreate
      * only configurations whose surfaces are routed, retain shared-surface
@@ -279,7 +295,7 @@ public final class CameraHookManager {
         for (Object item : originals) {
             if (!(item instanceof OutputConfiguration)) continue;
             OutputConfiguration original = (OutputConfiguration) item;
-            java.util.List<Surface> originalSurfaces = original.getSurfaces();
+            java.util.List<Surface> originalSurfaces = getOutputSurfacesCompat(original);
             if (originalSurfaces == null || originalSurfaces.isEmpty()) {
                 routed.add(original);
                 continue;
