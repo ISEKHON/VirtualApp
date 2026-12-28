@@ -1,23 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#3F3F3F</color>
-    <color name="colorPrimaryDark">#3F3F3F</color>
-    <color name="colorPrimaryRavel">#3F3F3F</color>
-    <color name="colorAccent">#3F3F3F</color>
-    <color name="mainTextColor">#212121</color>
+    <color name="colorPrimary">#0A6D8F</color>
+    <color name="colorPrimaryDark">#031826</color>
+    <color name="colorPrimaryRavel">#031826</color>
+    <color name="colorAccent">#14C4F4</color>
+    <color name="mainTextColor">#FFFFFF</color>
 
-    <color name="primary">#3F3F3F</color>
-    <color name="primary_dark">#3F3F3F</color>
-    <color name="primary_light">#3F3F3F</color>
-    <color name="accent">#ffffff</color>
-    <color name="primary_text">#212121</color>
-    <color name="secondary_text">#757575</color>
+    <color name="primary">#0A6D8F</color>
+    <color name="primary_dark">#031826</color>
+    <color name="primary_light">#14C4F4</color>
+    <color name="accent">#14C4F4</color>
+    <color name="primary_text">#FFFFFF</color>
+    <color name="secondary_text">#CBD5E1</color>
     <color name="white">#FFFFFFFF</color>
 
-    <color name="desktopColorA">#2C3B4E</color>
-    <color name="desktopColorB">#314155</color>
-    <color name="desktopColorC">#324257</color>
-    <color name="desktopColorD">#2a3646</color>
+    <color name="glass_card">#B8253C4B</color>
+    <color name="glass_border">#2614C4F4</color>
+
+    <color name="desktopColorA">#0A6D8F</color>
+    <color name="desktopColorB">#06394E</color>
+    <color name="desktopColorC">#041F2E</color>
+    <color name="desktopColorD">#031826</color>
     <color name="desktopColorE">#11000000</color>
 
     <color name="holo_blue_dark">#33cccc</color>
