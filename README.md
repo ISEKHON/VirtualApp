@@ -26,6 +26,21 @@ Camera replacement applies only to guest applications running inside this Virtua
 - Camera2 deferred outputs, unusual multi-resolution streams, constrained high-speed sessions, and vendor-specific output configurations may not be replaceable by the current routing layer.
 - Apps that use proprietary camera SDKs, direct native camera access, or non-preview ImageReader pipelines may bypass the preview paths covered here.
 
+## Android 17 compatibility port (API 37)
+
+Initial compatibility work has been ported from the BlackBoxReborn research findings without replacing the CodeOrbit-CAM application UI or camera pipeline:
+
+- The virtual service-connection delegate now handles the Android 17 `IServiceConnection` Binder transaction that includes an `IBinderSession` argument, while retaining the older callback path on earlier Android releases.
+- The native UID callback now has a per-thread re-entry guard to avoid recursive `Binder.getCallingUid()` paths through Android 17's package/cache internals.
+- The app's existing branding, screens, and camera replacement implementation are unchanged.
+
+**This is not yet a full Android 17 compatibility certification.** Two core items still require work before claiming complete support:
+
+- The current `PackageParserCompat34` path still relies on hidden `android.content.pm.PackageParser` reflection. It needs a complete public-API APK parser that preserves component metadata, intent filters, permissions, signing information, and split-APK handling.
+- The current Exposed/Epic hook backend is not validated on Android 14–17 and is disabled by default on API 34+. Camera replacement therefore cannot yet be claimed to work on Android 17.
+
+CI compilation and real-device testing are separate gates. The target device for final validation is Realme 12 Pro (RMX3842); no Android 17 device test has been completed yet.
+
 ## Build
 
 Requirements: JDK 17, Android SDK API 34, Android NDK 21.4.7075529.
