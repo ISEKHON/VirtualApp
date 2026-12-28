@@ -4,28 +4,27 @@ An Android virtualization engine with in-host camera preview replacement experim
 
 ## Camera replacement scope
 
-Camera replacement applies only to guest applications running inside this VirtualApp host. It does not replace the Android system camera globally.
+Camera replacement applies only to guest applications running inside this VirtualApp host. It does not replace Android's system camera or affect apps running outside this container.
 
 ### Implemented code paths
 
-- Camera1 `setPreviewTexture(SurfaceTexture)` interception.
-- Camera1 `setPreviewDisplay(SurfaceHolder)` interception.
-- Physical Camera1 output is redirected to a private sink; the selected video is decoded to the guest app's original preview output.
-- Camera1 `release()` tears down the associated decoder and sink resources.
-- Runtime diagnostics report device/API/ABI, build fingerprint, Exposed runtime state, Camera2 camera IDs, hardware levels, and supported SurfaceTexture output sizes where camera permission allows inspection.
-- On API 34+, the hook status explicitly reports that the bundled Exposed/Epic ART path is experimental and unverified. Hook installation is not represented as proof of runtime compatibility.
+- **Camera1:** intercepts `setPreviewTexture(SurfaceTexture)` and `setPreviewDisplay(SurfaceHolder)`; redirects the physical camera preview to a private sink and renders the selected video into the guest preview output.
+- **Camera1 lifecycle:** `startPreview()` resumes the video feeder, `stopPreview()` pauses it, and `release()` tears down decoder, EGL, and sink resources.
+- **Camera2:** intercepts legacy `List<Surface>` capture sessions, `OutputConfiguration` sessions, and API 28+ `SessionConfiguration` sessions.
+- **Camera2 capture targets:** maps both `CaptureRequest.Builder.addTarget()` and `removeTarget()` to the replacement sink surfaces.
+- **Camera2 metadata:** on API 26+, routed output configurations are copied before replacing their surfaces so supported output metadata and surface-sharing configuration are retained.
+- **Video pipeline:** MediaExtractor/MediaCodec decodes the selected local video file to an EGL input surface; the renderer applies front-camera mirroring/rotation and fans frames out to guest preview surfaces.
+- **Renderer lifecycle:** EGL window surfaces are reused across frames and released with the renderer instead of being recreated for every frame.
+- **Diagnostics:** reports device/API/ABI, runtime state, camera IDs, hardware levels, and supported SurfaceTexture output sizes where permission allows inspection.
 
-### Not implemented / not verified
+### Runtime and compatibility limits
 
-- Camera2 output routing is **not implemented**. Diagnostics only enumerate Camera2 devices and stream capabilities; they do not intercept Camera2 sessions or replace capture-session outputs.
-- Front-camera mirroring and rotation are **not applied to decoded frames**. The settings are stored, but no GL frame-transform pipeline is connected.
-- Multiple preview-surface fan-out is **not implemented**. There is no EGL fan-out renderer or per-output synchronization yet.
-- Android 16 / Realme 12 Pro (RMX3842) compatibility has not been confirmed on physical hardware.
-- Camera1 SurfaceHolder proxy behavior and all Camera1 routing still require real-device validation.
-
-## Android runtime compatibility
-
-The camera hooks require the VirtualApp Exposed/Epic runtime. This project auto-disables that runtime on Android 14+ by default due to ART compatibility risk. If an advanced user re-enables it, API 34+ diagnostics report the runtime as **unverified**; the app does not claim ART compatibility based only on a successful build. SandHook/Epic native integration and hidden-API behavior require device-specific validation before enabling hooks on Android 16.
+- Camera hooks require the bundled VirtualApp Exposed/Epic method-hook runtime. A successful Gradle build does **not** prove that ART method hooks work on a device.
+- To avoid unstable ART inline hooks, this project auto-disables Exposed/Epic on Android 14+ (API 34+) by default. In that default state, Camera1/Camera2 replacement hooks are **not installed**. The advanced Settings toggle can re-enable the runtime for controlled testing, but doing so is experimental and may crash guest processes or the host.
+- Camera1 and Camera2 interception code is present, but end-to-end camera replacement has not been certified across all OEM camera stacks, apps, and Android releases.
+- **Android 16 / Realme 12 Pro (RMX3842) is not physically validated.** It must be tested on the actual device before claiming support.
+- Camera2 deferred outputs, unusual multi-resolution streams, constrained high-speed sessions, and vendor-specific output configurations may not be replaceable by the current routing layer.
+- Apps that use proprietary camera SDKs, direct native camera access, or non-preview ImageReader pipelines may bypass the preview paths covered here.
 
 ## Build
 
