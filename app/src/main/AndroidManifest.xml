@@ -24,8 +24,6 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
-    <uses-sdk tools:overridelibrary="android.support.dynamicanimation" />
-
     <application
         android:name=".XApp"
         android:allowBackup="true"
