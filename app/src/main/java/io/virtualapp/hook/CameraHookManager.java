@@ -15,6 +15,7 @@ import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import com.lody.virtual.client.core.VirtualCore;
 import io.virtualapp.camera.CameraReplaceConfig;
+import io.virtualapp.camera.SurfaceTextureDrain;
 import io.virtualapp.camera.VideoFrameFeeder;
 
 /**
@@ -129,6 +130,11 @@ public final class CameraHookManager {
                             SurfaceTexture cameraSink = new SurfaceTexture(0);
                             cameraSink.setDefaultBufferSize(2, 2);
                             CameraSession session = new CameraSession(guestTexture, cameraSink);
+                            if (!session.prepareCameraSink()) {
+                                session.stop();
+                                Log.e(TAG, "Camera sink could not be drained; leaving original preview unchanged");
+                                return;
+                            }
                             CAMERA_SESSIONS.put(camera, session);
                             // The camera must not own the guest app's texture queue.
                             param.args[0] = cameraSink;
@@ -194,12 +200,18 @@ public final class CameraHookManager {
     private static final class CameraSession {
         private final SurfaceTexture guestTexture;
         private final SurfaceTexture cameraSink;
+        private SurfaceTextureDrain cameraSinkDrain;
         private Surface decoderSurface;
         private VideoFrameFeeder feeder;
 
         CameraSession(SurfaceTexture guestTexture, SurfaceTexture cameraSink) {
             this.guestTexture = guestTexture;
             this.cameraSink = cameraSink;
+        }
+
+        boolean prepareCameraSink() {
+            cameraSinkDrain = new SurfaceTextureDrain(cameraSink);
+            return cameraSinkDrain.start();
         }
 
         void start(String path) {
@@ -222,6 +234,10 @@ public final class CameraHookManager {
             if (decoderSurface != null) {
                 decoderSurface.release();
                 decoderSurface = null;
+            }
+            if (cameraSinkDrain != null) {
+                cameraSinkDrain.stop();
+                cameraSinkDrain = null;
             }
             if (cameraSink != null) {
                 cameraSink.release();
