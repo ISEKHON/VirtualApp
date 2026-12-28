@@ -127,17 +127,15 @@ public final class CameraHookManager {
                         stopCameraSession(camera);
 
                         try {
-                            SurfaceTexture cameraSink = new SurfaceTexture(0);
-                            cameraSink.setDefaultBufferSize(2, 2);
-                            CameraSession session = new CameraSession(guestTexture, cameraSink);
+                            CameraSession session = new CameraSession(guestTexture);
                             if (!session.prepareCameraSink()) {
                                 session.stop();
-                                Log.e(TAG, "Camera sink could not be drained; leaving original preview unchanged");
+                                Log.e(TAG, "Camera sink could not be created and drained; leaving original preview unchanged");
                                 return;
                             }
                             CAMERA_SESSIONS.put(camera, session);
                             // The camera must not own the guest app's texture queue.
-                            param.args[0] = cameraSink;
+                            param.args[0] = session.getCameraSink();
                         } catch (Throwable error) {
                             Log.e(TAG, "Unable to create Camera1 sink texture", error);
                         }
@@ -199,19 +197,23 @@ public final class CameraHookManager {
 
     private static final class CameraSession {
         private final SurfaceTexture guestTexture;
-        private final SurfaceTexture cameraSink;
+        private SurfaceTexture cameraSink;
         private SurfaceTextureDrain cameraSinkDrain;
         private Surface decoderSurface;
         private VideoFrameFeeder feeder;
 
-        CameraSession(SurfaceTexture guestTexture, SurfaceTexture cameraSink) {
+        CameraSession(SurfaceTexture guestTexture) {
             this.guestTexture = guestTexture;
-            this.cameraSink = cameraSink;
         }
 
         boolean prepareCameraSink() {
-            cameraSinkDrain = new SurfaceTextureDrain(cameraSink);
-            return cameraSinkDrain.start();
+            cameraSinkDrain = new SurfaceTextureDrain();
+            cameraSink = cameraSinkDrain.createAndStart();
+            return cameraSink != null;
+        }
+
+        SurfaceTexture getCameraSink() {
+            return cameraSink;
         }
 
         void start(String path) {
