@@ -6,6 +6,8 @@ import android.opengl.EGLConfig;
 import android.opengl.EGLContext;
 import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
+import android.opengl.GLES11Ext;
+import android.opengl.GLES20;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.util.Log;
@@ -14,53 +16,56 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Drains frames from the private camera sink SurfaceTexture.
- *
- * SurfaceTexture.updateTexImage() requires a current EGL context. This class
- * owns a tiny pbuffer EGL context on a dedicated thread so the physical
- * camera's BufferQueue does not fill while its frames are intentionally
- * discarded.
+ * Creates a valid external-OES texture and drains the private camera
+ * SurfaceTexture on a dedicated EGL thread so its BufferQueue cannot stall.
  */
 public final class SurfaceTextureDrain {
 
     private static final String TAG = "CodeOrbitCameraDrain";
 
-    private final SurfaceTexture surfaceTexture;
     private HandlerThread thread;
     private Handler handler;
     private EGLDisplay display = EGL14.EGL_NO_DISPLAY;
     private EGLContext context = EGL14.EGL_NO_CONTEXT;
     private EGLSurface pbuffer = EGL14.EGL_NO_SURFACE;
+    private SurfaceTexture surfaceTexture;
     private volatile boolean started;
 
-    public SurfaceTextureDrain(SurfaceTexture surfaceTexture) {
-        this.surfaceTexture = surfaceTexture;
-    }
-
-    public boolean start() {
-        if (surfaceTexture == null) {
-            return false;
-        }
-
+    public SurfaceTexture createAndStart() {
         final CountDownLatch ready = new CountDownLatch(1);
         thread = new HandlerThread("CodeOrbitCameraDrain");
         thread.start();
         handler = new Handler(thread.getLooper());
         handler.post(() -> {
             try {
-                started = initializeEgl();
-                if (started) {
-                    surfaceTexture.setOnFrameAvailableListener(texture -> {
-                        try {
-                            texture.updateTexImage();
-                        } catch (RuntimeException error) {
-                            Log.w(TAG, "Unable to drain camera frame", error);
-                        }
-                    }, handler);
+                if (initializeEgl()) {
+                    int[] textureIds = new int[1];
+                    GLES20.glGenTextures(1, textureIds, 0);
+                    int textureId = textureIds[0];
+                    if (textureId != 0) {
+                        GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId);
+                        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                                GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+                        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                                GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+                        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                                GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+                        GLES20.glTexParameteri(GLES11Ext.GL_TEXTURE_EXTERNAL_OES,
+                                GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+                        surfaceTexture = new SurfaceTexture(textureId);
+                        surfaceTexture.setDefaultBufferSize(2, 2);
+                        surfaceTexture.setOnFrameAvailableListener(texture -> {
+                            try {
+                                texture.updateTexImage();
+                            } catch (RuntimeException error) {
+                                Log.w(TAG, "Unable to drain camera frame", error);
+                            }
+                        }, handler);
+                        started = true;
+                    }
                 }
             } catch (Throwable error) {
-                started = false;
-                Log.e(TAG, "EGL drain initialization failed", error);
+                Log.e(TAG, "EGL camera sink initialization failed", error);
             } finally {
                 ready.countDown();
             }
@@ -70,18 +75,19 @@ public final class SurfaceTextureDrain {
             if (!ready.await(3, TimeUnit.SECONDS)) {
                 Log.e(TAG, "Timed out while initializing camera sink drain");
                 stop();
-                return false;
+                return null;
             }
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             stop();
-            return false;
+            return null;
         }
 
         if (!started) {
             stop();
+            return null;
         }
-        return started;
+        return surfaceTexture;
     }
 
     private boolean initializeEgl() {
@@ -142,7 +148,9 @@ public final class SurfaceTextureDrain {
             CountDownLatch stopped = new CountDownLatch(1);
             activeHandler.post(() -> {
                 try {
-                    surfaceTexture.setOnFrameAvailableListener(null);
+                    if (surfaceTexture != null) {
+                        surfaceTexture.setOnFrameAvailableListener(null);
+                    }
                     if (display != EGL14.EGL_NO_DISPLAY) {
                         EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE,
                                 EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
