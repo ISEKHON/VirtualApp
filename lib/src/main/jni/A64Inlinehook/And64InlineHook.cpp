@@ -33,6 +33,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <sys/mman.h>
+#include <unistd.h>
 #include "And64InlineHook.hpp"
 #define   A64_MAX_INSTRUCTIONS 6
 #define   A64_MAX_REFERENCES   (A64_MAX_INSTRUCTIONS * 2)
@@ -454,7 +455,7 @@ extern "C" {
 #define __intval(p)                reinterpret_cast<intptr_t>(p)
 #define __uintval(p)               reinterpret_cast<uintptr_t>(p)
 #define __ptr(p)                   reinterpret_cast<void *>(p)
-#define __page_size                4096
+#define __page_size                (static_cast<uintptr_t>(sysconf(_SC_PAGESIZE)))
 #define __page_align(n)            __align_up(static_cast<uintptr_t>(n), __page_size)
 #define __ptr_align(x)             __ptr(__align_down(reinterpret_cast<uintptr_t>(x), __page_size))
 #define __align_up(x, n)           (((x) + ((n) - 1)) & ~((n) - 1))
@@ -469,7 +470,7 @@ extern "C" {
 
 //-------------------------------------------------------------------------
 
-static __attribute((aligned(__page_size))) uint32_t __insns_pool[A64_MAX_BACKUPS][A64_MAX_INSTRUCTIONS * 10];
+static __attribute((aligned(16384))) uint32_t __insns_pool[A64_MAX_BACKUPS][A64_MAX_INSTRUCTIONS * 10];
 
 //-------------------------------------------------------------------------
 

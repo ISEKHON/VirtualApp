@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <Switch
+            android:id="@+id/switch_enable_camera_replace"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Enable Camera Replacement"
+            android:textSize="16sp"
+            android:paddingVertical="12dp" />
+
+        <Switch
+            android:id="@+id/switch_mirror_front"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Mirror Front Camera"
+            android:textSize="15sp"
+            android:paddingVertical="10dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Target App Package (leave empty to apply to all virtual apps)"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/et_target_package"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Example: com.instagram.android"
+            android:inputType="text"
+            android:singleLine="true" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Selected Video File"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_video_path"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:padding="10dp"
+            android:background="#EEEEEE"
+            android:text="No video selected"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_pick_video"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Select Video" />
+
+        <Button
+            android:id="@+id/btn_save_camera_settings"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="Save Settings" />
+
+    </LinearLayout>
+</ScrollView>

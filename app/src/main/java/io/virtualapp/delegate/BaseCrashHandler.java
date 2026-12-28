@@ -1,8 +1,10 @@
 package io.virtualapp.delegate;
 
-import android.annotation.SuppressLint;
 import android.app.Application;
-import android.content.pm.ApplicationInfo;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.os.Build;
 import android.os.Looper;
 import android.util.Log;
 
@@ -16,32 +18,26 @@ public class BaseCrashHandler implements CrashHandler {
 
     protected static final String TAG = "XApp";
 
-    @SuppressLint("ApplySharedPref")
     @Override
     public void handleUncaughtException(Thread t, Throwable e) {
-        // Debug: log state at crash time for WebView/Chromium issues
+        String report = "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + "), "
+                + Build.MANUFACTURER + " " + Build.MODEL + "\n"
+                + "Thread: " + t.getName() + "\n"
+                + Log.getStackTraceString(e);
+        if (report.length() > 8000) {
+            report = report.substring(0, 8000);
+        }
+        Log.e(TAG, report);
+
         try {
-            if (e instanceof ExceptionInInitializerError || e.getCause() instanceof NullPointerException) {
-                Application app = VClientImpl.get().getCurrentApplication();
-                Log.e(TAG, "Crash on thread: " + t.getName() + ", exception: " + e.getClass().getSimpleName());
-                if (app != null) {
-                    ApplicationInfo ai = app.getApplicationInfo();
-                    Log.e(TAG, "ActivityThread.currentApplication().getApplicationInfo() = "
-                            + (ai != null ? ai.packageName : "NULL!!"));
-                    android.content.Context appCtx = app.getApplicationContext();
-                    if (appCtx != null) {
-                        ApplicationInfo ctxAi = appCtx.getApplicationInfo();
-                        Log.e(TAG, "getApplicationContext().getApplicationInfo() = "
-                                + (ctxAi != null ? ctxAi.packageName : "NULL!!"));
-                    } else {
-                        Log.e(TAG, "getApplicationContext() = NULL!!");
-                    }
-                } else {
-                    Log.e(TAG, "ActivityThread.currentApplication() = NULL!!");
-                }
+            Application app = VClientImpl.get().getCurrentApplication();
+            if (app != null) {
+                ClipboardManager clipboard =
+                        (ClipboardManager) app.getSystemService(Context.CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(ClipData.newPlainText("crash", report));
             }
         } catch (Throwable t2) {
-            Log.e(TAG, "Error during crash debug logging", t2);
+            Log.e(TAG, "Could not copy crash report", t2);
         }
 
         if (t == Looper.getMainLooper().getThread()) {

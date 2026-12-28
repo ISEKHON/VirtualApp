@@ -20,7 +20,7 @@ public class SplashActivity extends VActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // No setContentView needed — WelcomeTheme shows splash.xml as window background
+        setContentView(io.virtualapp.R.layout.activity_splash);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             // Request MANAGE_EXTERNAL_STORAGE for virtual storage redirect
@@ -59,7 +59,7 @@ public class SplashActivity extends VActivity {
             if (!VirtualCore.get().isEngineLaunched()) {
                 VirtualCore.get().waitForEngine();
             }
-            long delta = 800L - (System.currentTimeMillis() - time);
+            long delta = 1800L - (System.currentTimeMillis() - time);
             if (delta > 0) {
                 VUiKit.sleep(delta);
             }

@@ -7,7 +7,7 @@
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
         <item name="android:textAllCaps">false</item>
-        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowBackground">@drawable/bg_app_gradient</item>
         <item name="android:statusBarColor">@color/colorPrimaryDark</item>
         <item name="actionMenuTextColor">@color/primary_text</item>
     </style>
@@ -59,4 +59,18 @@
 
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light"/>
 
+    <style name="DashCard">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">6dp</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_glass_card</item>
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="DrawerText" parent="TextAppearance.AppCompat.Body2">
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>

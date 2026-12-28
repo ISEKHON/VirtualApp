@@ -191,3 +191,21 @@ See [docs/KNOWN-ISSUES.md](docs/KNOWN-ISSUES.md) for the full list.
 ## License
 
 [Apache License 2.0](LICENSE)
+
+## Camera replacement implementation status
+
+The current camera replacement implementation is scoped to applications running inside
+this VirtualApp host. It is not a system-wide camera replacement feature.
+
+- Camera1 `setPreviewTexture(SurfaceTexture)` is intercepted when the selected package
+  and readable video are configured.
+- The physical camera is redirected to a private sink `SurfaceTexture`; the decoder
+  writes video frames to the guest application's original preview texture.
+- Camera1 `release()` stops the associated decoder session.
+- Camera2 capture sessions, Camera1 `SurfaceHolder` previews, front-camera mirroring,
+  and rotation transforms are not yet implemented.
+- Hooking depends on the VirtualApp Exposed/Epic runtime being enabled in the virtual
+  process. Android 14+ builds may disable this runtime by default for compatibility;
+  a successful APK build does not prove runtime hook availability.
+
+A real-device test is still required before marking preview replacement as verified.
