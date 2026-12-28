@@ -328,16 +328,6 @@ public final class CameraHookManager {
                     }
                 }
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                try {
-                    String physicalCameraId = original.getPhysicalCameraId();
-                    if (physicalCameraId != null) {
-                        replacement.setPhysicalCameraId(physicalCameraId);
-                    }
-                } catch (Throwable error) {
-                    Log.w(TAG, "Unable to preserve Camera2 physical camera ID", error);
-                }
-            }
             routed.add(replacement);
         }
         return routed;
