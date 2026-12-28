@@ -18,7 +18,9 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -49,6 +51,9 @@ public final class CameraPreviewRenderer {
             "void main(){ gl_FragColor=texture2D(uTexture,vTexCoord); }";
 
     private final List<Surface> outputSurfaces = new ArrayList<>();
+    // Window EGL surfaces are expensive to create; keep one per guest Surface
+    // for the lifetime of this renderer and release them during teardown.
+    private final Map<Surface, EGLSurface> windowSurfaces = new IdentityHashMap<>();
     private final HandlerThread thread;
     private final Handler handler;
     private final CountDownLatch initialized = new CountDownLatch(1);
@@ -200,11 +205,25 @@ public final class CameraPreviewRenderer {
 
             for (Surface output : outputSurfaces) {
                 if (output == null || !output.isValid()) continue;
-                EGLSurface window = EGL14.eglCreateWindowSurface(display, config, output,
-                        new int[]{EGL14.EGL_NONE}, 0);
-                if (window == EGL14.EGL_NO_SURFACE) continue;
+                EGLSurface window = windowSurfaces.get(output);
+                if (window == null || window == EGL14.EGL_NO_SURFACE) {
+                    window = EGL14.eglCreateWindowSurface(display, config, output,
+                            new int[]{EGL14.EGL_NONE}, 0);
+                    if (window == EGL14.EGL_NO_SURFACE) {
+                        Log.w(TAG, "Unable to create EGL window surface: 0x"
+                                + Integer.toHexString(EGL14.eglGetError()));
+                        continue;
+                    }
+                    windowSurfaces.put(output, window);
+                }
                 try {
-                    if (!EGL14.eglMakeCurrent(display, window, window, context)) continue;
+                    if (!EGL14.eglMakeCurrent(display, window, window, context)) {
+                        Log.w(TAG, "Unable to bind guest EGL surface: 0x"
+                                + Integer.toHexString(EGL14.eglGetError()));
+                        windowSurfaces.remove(output);
+                        EGL14.eglDestroySurface(display, window);
+                        continue;
+                    }
                     int[] size = new int[2];
                     EGL14.eglQuerySurface(display, window, EGL14.EGL_WIDTH, size, 0);
                     EGL14.eglQuerySurface(display, window, EGL14.EGL_HEIGHT, size, 1);
@@ -224,10 +243,14 @@ public final class CameraPreviewRenderer {
                     GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
                     GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId);
                     GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
-                    EGL14.eglSwapBuffers(display, window);
+                    if (!EGL14.eglSwapBuffers(display, window)) {
+                        Log.w(TAG, "eglSwapBuffers failed: 0x"
+                                + Integer.toHexString(EGL14.eglGetError()));
+                        windowSurfaces.remove(output);
+                        EGL14.eglDestroySurface(display, window);
+                    }
                 } finally {
                     EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context);
-                    EGL14.eglDestroySurface(display, window);
                 }
             }
         } catch (Throwable error) {
@@ -271,6 +294,13 @@ public final class CameraPreviewRenderer {
     private void releaseEgl() {
         try {
             if (display != EGL14.EGL_NO_DISPLAY) {
+                EGL14.eglMakeCurrent(display, pbuffer, pbuffer, context);
+                for (EGLSurface window : windowSurfaces.values()) {
+                    if (window != null && window != EGL14.EGL_NO_SURFACE) {
+                        EGL14.eglDestroySurface(display, window);
+                    }
+                }
+                windowSurfaces.clear();
                 EGL14.eglMakeCurrent(display, EGL14.EGL_NO_SURFACE,
                         EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
                 if (pbuffer != EGL14.EGL_NO_SURFACE) EGL14.eglDestroySurface(display, pbuffer);
