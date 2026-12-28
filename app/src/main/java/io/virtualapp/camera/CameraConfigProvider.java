@@ -13,7 +13,7 @@ import android.support.annotation.Nullable;
 
 public final class CameraConfigProvider extends ContentProvider {
 
-    public static final String AUTHORITY = "io.virtualapp.camera.config.provider";
+    public static final String AUTHORITY = "io.va.exposed64.camera.config.provider";
     public static final Uri CONTENT_URI = Uri.parse("content://" + AUTHORITY + "/config");
 
     private static final String METHOD_GET_CONFIG = "get_config";
