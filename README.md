@@ -33,6 +33,7 @@ Initial compatibility work has been ported from the BlackBoxReborn research find
 - The virtual service-connection delegate now handles the Android 17 `IServiceConnection` Binder transaction that includes an `IBinderSession` argument, while retaining the older callback path on earlier Android releases.
 - The native UID callback now has a per-thread re-entry guard to avoid recursive `Binder.getCallingUid()` paths through Android 17's package/cache internals.
 - The app's existing branding, screens, and camera replacement implementation are unchanged.
+- BlackBoxReborn is a separate virtualization engine rather than a drop-in module; its Android 17 compatibility work is used as a technical reference while CodeOrbit-CAM keeps its existing VirtualApp-based core.
 
 **This is not yet a full Android 17 compatibility certification.** Two core items still require work before claiming complete support:
 
