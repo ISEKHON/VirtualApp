@@ -28,6 +28,18 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Preview Rotation"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spinner_camera_rotation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="Target App Package (leave empty to apply to all virtual apps)"
             android:textStyle="bold" />
@@ -70,6 +82,32 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="Save Settings" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="Runtime Diagnostics"
+            android:textStyle="bold"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tv_runtime_diagnostics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:padding="12dp"
+            android:background="#EEEEEE"
+            android:text="Diagnostics not collected"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btn_refresh_camera_diagnostics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Refresh Diagnostics" />
 
     </LinearLayout>
 </ScrollView>

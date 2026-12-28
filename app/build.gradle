@@ -44,9 +44,9 @@ android {
         abortOnError false
     }
     aaptOptions{
-        // 启用详细的资源处理日志
+        // Disable resource crunching for faster debug builds
         cruncherEnabled = false
-        // 忽略资源重复警告
+        // Ignore common metadata and temporary asset files
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
     }
     // APK output naming: VirtualApp-<version>-<abi>.apk
