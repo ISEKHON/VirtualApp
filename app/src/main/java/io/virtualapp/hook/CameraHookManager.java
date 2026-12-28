@@ -285,8 +285,9 @@ public final class CameraHookManager {
     /**
      * Rebuild Camera2 output configurations using APIs available in compileSdk 34.
      * OutputConfiguration has no public copy constructor in this SDK. Recreate
-     * only configurations whose surfaces are routed, retain shared-surface
-     * membership, and preserve the physical camera ID where the API supports it.
+     * only configurations whose surfaces are routed and retain shared-surface
+     * membership. Other metadata (for example physical camera ID, rotation,
+     * stream use case, and timestamp base) is not copied by this compatibility path.
      */
     private static java.util.List<OutputConfiguration> routeOutputConfigurations(
             java.util.List<?> originals, java.util.Map<Surface, Surface> replacements) {
