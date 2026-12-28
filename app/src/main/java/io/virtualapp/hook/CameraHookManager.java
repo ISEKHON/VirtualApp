@@ -267,9 +267,10 @@ public final class CameraHookManager {
     }
 
     /**
-     * Rebuilds Camera2 outputs without discarding OutputConfiguration metadata.
-     * On API 26+ the copy constructor retains sharing, physical-camera and
-     * stream configuration attributes; only the guest Surface references change.
+     * Rebuild Camera2 output configurations using APIs available in compileSdk 34.
+     * OutputConfiguration has no public copy constructor in this SDK. Recreate
+     * only configurations whose surfaces are routed, retain shared-surface
+     * membership, and preserve the physical camera ID where the API supports it.
      */
     private static java.util.List<OutputConfiguration> routeOutputConfigurations(
             java.util.List<?> originals, java.util.Map<Surface, Surface> replacements) {
@@ -278,28 +279,50 @@ public final class CameraHookManager {
         for (Object item : originals) {
             if (!(item instanceof OutputConfiguration)) continue;
             OutputConfiguration original = (OutputConfiguration) item;
-            boolean changed = false;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                OutputConfiguration copy = new OutputConfiguration(original);
-                for (Surface guest : original.getSurfaces()) {
-                    Surface sink = replacements.get(guest);
-                    if (sink != null && sink.isValid()) {
-                        copy.removeSurface(guest);
-                        copy.addSurface(sink);
-                        changed = true;
-                    }
-                }
-                routed.add(changed ? copy : original);
-            } else {
-                for (Surface guest : original.getSurfaces()) {
-                    Surface sink = replacements.get(guest);
-                    if (sink != null && sink.isValid()) {
-                        routed.add(new OutputConfiguration(sink));
-                        changed = true;
-                    }
-                }
-                if (!changed) routed.add(original);
+            java.util.List<Surface> originalSurfaces = original.getSurfaces();
+            if (originalSurfaces == null || originalSurfaces.isEmpty()) {
+                routed.add(original);
+                continue;
             }
+
+            java.util.List<Surface> routedSurfaces = new java.util.ArrayList<>();
+            boolean changed = false;
+            for (Surface guest : originalSurfaces) {
+                Surface sink = replacements.get(guest);
+                if (sink != null && sink.isValid()) {
+                    routedSurfaces.add(sink);
+                    changed = true;
+                } else {
+                    routedSurfaces.add(guest);
+                }
+            }
+            if (!changed) {
+                routed.add(original);
+                continue;
+            }
+
+            OutputConfiguration replacement =
+                    new OutputConfiguration(routedSurfaces.get(0));
+            if (routedSurfaces.size() > 1) {
+                replacement.enableSurfaceSharing();
+                for (int i = 1; i < routedSurfaces.size(); i++) {
+                    Surface surface = routedSurfaces.get(i);
+                    if (surface != null && surface.isValid()) {
+                        replacement.addSurface(surface);
+                    }
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                try {
+                    String physicalCameraId = original.getPhysicalCameraId();
+                    if (physicalCameraId != null) {
+                        replacement.setPhysicalCameraId(physicalCameraId);
+                    }
+                } catch (Throwable error) {
+                    Log.w(TAG, "Unable to preserve Camera2 physical camera ID", error);
+                }
+            }
+            routed.add(replacement);
         }
         return routed;
     }
