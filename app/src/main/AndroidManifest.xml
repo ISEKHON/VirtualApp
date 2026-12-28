@@ -24,7 +24,7 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
-    <uses-sdk tools:overrideLibrary="android.support.dynamicanimation" />
+    <uses-sdk tools:overridelibrary="android.support.dynamicanimation" />
 
     <application
         android:name=".XApp"
@@ -78,6 +78,13 @@
             android:theme="@style/AppTheme" />
 
         <activity
+            android:name=".camera.CameraSettingsActivity"
+            android:exported="false"
+            android:label="Camera Replace Settings"
+            android:screenOrientation="portrait"
+            android:theme="@style/AppTheme.WithActionBar" />
+
+        <activity
             android:name=".settings.RecommendPluginActivity"
             android:label="@string/settings_plugin_recommend"
             android:screenOrientation="portrait"
@@ -97,7 +104,7 @@
 
         <activity
             android:name=".sys.ShareBridgeActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation"
+            android:configChanges="keyboard|keyboardhidden|orientation"
             android:excludeFromRecents="true"
             android:exported="true"
             android:label="@string/shared_to_vxp"
@@ -114,7 +121,7 @@
         <activity
             android:name=".sys.InstallerActivity"
             android:allowTaskReparenting="true"
-            android:configChanges="keyboard|keyboardHidden|orientation"
+            android:configChanges="keyboard|keyboardhidden|orientation"
             android:excludeFromRecents="true"
             android:exported="false"
             android:icon="@mipmap/ic_launcher"
