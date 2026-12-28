@@ -7,7 +7,7 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- Android 14+ requires per-type foreground service permissions -->
+    <!-- Android 14+ requires per-type foreground service permissions. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
@@ -15,7 +15,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <!-- Android 13+ requires POST_NOTIFICATIONS permission -->
+    <!-- Android 13+ requires the POST_NOTIFICATIONS permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
@@ -23,8 +23,6 @@
     <uses-permission
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
-
-    <uses-sdk tools:overrideLibrary="android.support.dynamicanimation" />
 
     <application
         android:name=".XApp"
@@ -41,7 +39,7 @@
             tools:replace="android:value" />
 
         <meta-data
-            android:name="android.support.VERSION"
+            android:name="android.support.version"
             android:value="com.android.support:design:25.4.0"
             tools:replace="android:value" />
 
@@ -77,6 +75,12 @@
             android:screenOrientation="portrait"
             android:theme="@style/AppTheme" />
 
+        <activity
+            android:name=".camera.CameraSettingsActivity"
+            android:exported="false"
+            android:label="Camera Replace Settings"
+            android:screenOrientation="portrait"
+            android:theme="@style/AppTheme.WithActionBar" />
 
         <activity
             android:name=".settings.RecommendPluginActivity"
@@ -132,31 +136,31 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-
                 <data android:scheme="file" />
                 <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
-
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-
                 <data android:scheme="content" />
                 <data android:mimeType="application/vnd.android.package-archive" />
             </intent-filter>
         </activity-alias>
-
-
 
         <receiver
             android:name=".dev.CmdReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter>
-                <action android:name="${applicationId}.CMD" />
+                <action android:name="${applicationId}.cmd" />
             </intent-filter>
         </receiver>
-    </application>
 
+        <!-- Camera replacement configuration provider. -->
+        <provider
+            android:name=".camera.CameraConfigProvider"
+            android:authorities="${applicationId}.camera.config.provider"
+            android:exported="false" />
+    </application>
 
 </manifest>

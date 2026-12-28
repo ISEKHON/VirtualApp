@@ -2,9 +2,9 @@ name: Build Debug APKs
 
 on:
   push:
-    branches: [ main]
+    branches: [ main ]
   pull_request:
-    branches: [ main]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -23,6 +23,8 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
 
       - name: Install NDK 21.4.7075529
         run: yes | sdkmanager "ndk;21.4.7075529" || true
@@ -46,20 +48,20 @@ jobs:
       - name: Upload Universal APK
         uses: actions/upload-artifact@v4
         with:
-          name: VirtualApp-universal
+          name: CodeOrbit-CAM-universal
           path: app/build/outputs/apk/debug/*-universal.apk
           retention-days: 14
 
       - name: Upload 64-bit (arm64-v8a) APK
         uses: actions/upload-artifact@v4
         with:
-          name: VirtualApp-arm64-v8a
+          name: CodeOrbit-CAM-arm64-v8a
           path: app/build/outputs/apk/debug/*-arm64-v8a.apk
           retention-days: 14
 
       - name: Upload 32-bit (armeabi-v7a) APK
         uses: actions/upload-artifact@v4
         with:
-          name: VirtualApp-armeabi-v7a
+          name: CodeOrbit-CAM-armeabi-v7a
           path: app/build/outputs/apk/debug/*-armeabi-v7a.apk
           retention-days: 14
