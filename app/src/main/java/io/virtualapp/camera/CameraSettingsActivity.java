@@ -2,10 +2,8 @@ package io.virtualapp.camera;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.OpenableColumns;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Switch;
@@ -74,7 +72,7 @@ public class CameraSettingsActivity extends AppCompatActivity {
         values.putString(CameraConfigProvider.EXTRA_VIDEO_PATH, selectedVideoPath);
 
         CameraConfigProvider.pushConfig(this, values);
-        Toast.makeText(this, "Camera Replace সেটিংস সেভ হয়েছে", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Camera settings saved", Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -88,7 +86,7 @@ public class CameraSettingsActivity extends AppCompatActivity {
                     selectedVideoPath = copiedPath;
                     tvVideoPath.setText(selectedVideoPath);
                 } else {
-                    Toast.makeText(this, "ভিডিও কপি করতে সমস্যা হয়েছে", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Unable to copy the selected video", Toast.LENGTH_SHORT).show();
                 }
             }
         }

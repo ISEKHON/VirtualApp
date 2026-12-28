@@ -18,6 +18,12 @@
         android:persistent="false"
         android:title="@string/settings_plugin_recommend" />
 
+    <Preference
+        android:key="settings_camera_replace"
+        android:persistent="false"
+        android:summary="Configure a replacement video for supported virtual camera previews."
+        android:title="Camera Replacement" />
+
     <PreferenceCategory
         android:key="settings_advance"
         android:title="@string/settings_advance">
