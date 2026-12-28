@@ -13,6 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
+import com.lody.virtual.client.core.VirtualCore;
 import io.virtualapp.camera.CameraReplaceConfig;
 import io.virtualapp.camera.VideoFrameFeeder;
 
@@ -91,6 +92,11 @@ public final class CameraHookManager {
     }
 
     private void installCamera1Hooks() {
+        if (!VirtualCore.get().isXposedEnabled()) {
+            hookStatus = "xposed_runtime_disabled";
+            Log.w(TAG, "Camera hooks skipped because the VirtualApp Xposed/Epic runtime is disabled");
+            return;
+        }
         if (camera1HookInstalled) {
             hookStatus = "camera1_hook_ready";
             return;
@@ -161,7 +167,7 @@ public final class CameraHookManager {
                 Method release = Camera.class.getDeclaredMethod("release");
                 XposedBridge.hookMethod(release, new XC_MethodHook() {
                     @Override
-                    protected void beforeHookedMethod(MethodHookParam param) {
+                    protected void afterHookedMethod(MethodHookParam param) {
                         if (param.thisObject instanceof Camera) {
                             stopCameraSession((Camera) param.thisObject);
                         }
