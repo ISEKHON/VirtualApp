@@ -24,6 +24,7 @@ import java.io.IOException;
 
 import io.virtualapp.R;
 import io.virtualapp.VCommends;
+import io.virtualapp.camera.CameraSettingsActivity;
 import io.virtualapp.gms.FakeGms;
 import io.virtualapp.home.ListAppActivity;
 
@@ -39,6 +40,7 @@ public class SettingsActivity extends AppCompatActivity {
     private static final String DISABLE_INSTALLER_KEY = "advance_settings_disable_installer";
     private static final String INSTALL_GMS_KEY = "advance_settings_install_gms";
     private static final String RECOMMEND_PLUGIN = "settings_plugin_recommend";
+    private static final String CAMERA_REPLACE_KEY = "settings_camera_replace";
     private static final String DISABLE_RESIDENT_NOTIFICATION = "advance_settings_disable_resident_notification";
     private static final String ALLOW_FAKE_SIGNATURE = "advance_settings_allow_fake_signature";
     private static final String DISABLE_XPOSED = "advance_settings_disable_xposed";
@@ -67,22 +69,17 @@ public class SettingsActivity extends AppCompatActivity {
         return true;
     }
 
-    /**
-     * This fragment shows the launcher preferences.
-     */
     public static class SettingsFragment extends PreferenceFragment {
-
 
         @Override
         public void onCreate(Bundle savedInstanceState) {
             super.onCreate(savedInstanceState);
             addPreferencesFromResource(R.xml.settings_preferences);
 
-            // Setup allow rotation preference
-
             Preference addApp = findPreference(ADD_APP_KEY);
             Preference moduleManage = findPreference(MODULE_MANAGE_KEY);
             Preference recommend = findPreference(RECOMMEND_PLUGIN);
+            Preference cameraReplace = findPreference(CAMERA_REPLACE_KEY);
             Preference appManage = findPreference(APP_MANAGE_KEY);
             Preference taskManage = findPreference(TASK_MANAGE_KEY);
             Preference reboot = findPreference(REBOOT_KEY);
@@ -95,6 +92,11 @@ public class SettingsActivity extends AppCompatActivity {
             addApp.setOnPreferenceClickListener(preference -> {
                 ListAppActivity.gotoListApp(getActivity());
                 return false;
+            });
+
+            cameraReplace.setOnPreferenceClickListener(preference -> {
+                startActivity(new Intent(getActivity(), CameraSettingsActivity.class));
+                return true;
             });
 
             moduleManage.setOnPreferenceClickListener(preference -> {
@@ -118,12 +120,9 @@ public class SettingsActivity extends AppCompatActivity {
             });
 
             boolean xposedEnabled = VirtualCore.get().isXposedEnabled();
-
-            // Sync the disable xposed switch with the actual file state
             File disableXposedFile = getActivity().getFileStreamPath(".disable_xposed");
             disableXposed.setChecked(disableXposedFile.exists());
 
-            // On Android 14+, add a warning about Xposed compatibility
             if (Build.VERSION.SDK_INT >= 34) {
                 disableXposed.setSummary("Xposed may be unstable on Android 14+. Enable at your own risk.");
             }
@@ -188,51 +187,40 @@ public class SettingsActivity extends AppCompatActivity {
             });
 
             disableXposed.setOnPreferenceChangeListener((preference, newValue) -> {
-
                 if (!(newValue instanceof Boolean)) {
                     return false;
                 }
-
                 boolean on = (boolean) newValue;
-
                 File xposedFlagFile = getActivity().getFileStreamPath(".disable_xposed");
                 if (on) {
-                    boolean success;
                     try {
-                        success = xposedFlagFile.createNewFile();
+                        return xposedFlagFile.createNewFile();
                     } catch (IOException e) {
-                        success = false;
+                        return false;
                     }
-                    return success;
                 } else {
                     return !xposedFlagFile.exists() || xposedFlagFile.delete();
                 }
             });
 
-            disableResidentNotification.setOnPreferenceChangeListener(((preference, newValue) -> {
-
+            disableResidentNotification.setOnPreferenceChangeListener((preference, newValue) -> {
                 if (!(newValue instanceof Boolean)) {
                     return false;
                 }
-
                 boolean on = (boolean) newValue;
-
                 File flag = getActivity().getFileStreamPath(Constants.NO_NOTIFICATION_FLAG);
                 if (on) {
-                    boolean success;
                     try {
-                        success = flag.createNewFile();
+                        return flag.createNewFile();
                     } catch (IOException e) {
-                        success = false;
+                        return false;
                     }
-                    return success;
                 } else {
                     return !flag.exists() || flag.delete();
                 }
-            }));
+            });
 
-            if (android.os.Build.VERSION.SDK_INT < 25) {
-                // Android NR1 below do not need this.
+            if (Build.VERSION.SDK_INT < 25) {
                 PreferenceCategory advance = (PreferenceCategory) findPreference(ADVANCE_SETTINGS_KEY);
                 advance.removePreference(disableResidentNotification);
             }
@@ -241,22 +229,18 @@ public class SettingsActivity extends AppCompatActivity {
                 if (!(newValue instanceof Boolean)) {
                     return false;
                 }
-
                 boolean on = (boolean) newValue;
                 File flag = getActivity().getFileStreamPath(Constants.FAKE_SIGNATURE_FLAG);
                 if (on) {
-                    boolean success;
                     try {
-                        success = flag.createNewFile();
+                        return flag.createNewFile();
                     } catch (IOException e) {
-                        success = false;
+                        return false;
                     }
-                    return success;
                 } else {
                     return !flag.exists() || flag.delete();
                 }
             });
-
         }
 
         private static void dismiss(ProgressDialog dialog) {
@@ -276,7 +260,7 @@ public class SettingsActivity extends AppCompatActivity {
             try {
                 super.startActivity(intent);
             } catch (Throwable ignored) {
-                Toast.makeText(getActivity(), "startActivity failed.", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getActivity(), "Unable to start the requested screen.", Toast.LENGTH_SHORT).show();
                 ignored.printStackTrace();
             }
         }
@@ -284,10 +268,8 @@ public class SettingsActivity extends AppCompatActivity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == VCommends.REQUEST_SELECT_APP) {
-            if (resultCode == RESULT_OK) {
-                finish();
-            }
+        if (requestCode == VCommends.REQUEST_SELECT_APP && resultCode == RESULT_OK) {
+            finish();
         }
     }
 }
