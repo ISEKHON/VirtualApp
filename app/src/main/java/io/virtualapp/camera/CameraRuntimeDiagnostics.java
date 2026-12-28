@@ -46,12 +46,16 @@ public final class CameraRuntimeDiagnostics {
         if (Build.VERSION.SDK_INT >= 34) {
             report.append("ART compatibility: experimental; bundled Exposed/Epic hooks are not validated on API 34+\n");
             report.append("Camera hook safety: ")
-                    .append(xposedEnabled ? "runtime enabled but unverified" : "disabled; no hooks installed")
+                    .append(xposedEnabled
+                            ? "hooks may be installed, but ART compatibility is unverified"
+                            : "disabled by the Android 14+ safety default; camera replacement is inactive")
                     .append('\n');
-            report.append("Camera2 routing: capability discovery only; output interception is not implemented\n");
         } else {
             report.append("ART compatibility: legacy runtime path (device validation still required)\n");
         }
+        report.append("Camera1 routing: setPreviewTexture / setPreviewDisplay interception is implemented; device validation required\n");
+        report.append("Camera2 routing: legacy Surface, OutputConfiguration and SessionConfiguration interception is implemented; device validation required\n");
+        report.append("Video source: app-private copied file; decoder and EGL fan-out are runtime-dependent\n");
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             appendCamera2(report, context);
