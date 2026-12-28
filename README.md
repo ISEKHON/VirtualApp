@@ -12,7 +12,7 @@ Camera replacement applies only to guest applications running inside this Virtua
 - **Camera1 lifecycle:** `startPreview()` resumes the video feeder, `stopPreview()` pauses it, and `release()` tears down decoder, EGL, and sink resources.
 - **Camera2:** intercepts legacy `List<Surface>` capture sessions, `OutputConfiguration` sessions, and API 28+ `SessionConfiguration` sessions.
 - **Camera2 capture targets:** maps both `CaptureRequest.Builder.addTarget()` and `removeTarget()` to the replacement sink surfaces.
-- **Camera2 metadata:** on API 26+, routed output configurations are copied before replacing their surfaces so supported output metadata and surface-sharing configuration are retained.
+- **Camera2 output routing:** on API 26+, routed output configurations retain the original surface-sharing membership when replacement surfaces are substituted. Other output metadata (including physical camera ID) is not currently copied.
 - **Video pipeline:** MediaExtractor/MediaCodec decodes the selected local video file to an EGL input surface; the renderer applies front-camera mirroring/rotation and fans frames out to guest preview surfaces.
 - **Renderer lifecycle:** EGL window surfaces are reused across frames and released with the renderer instead of being recreated for every frame.
 - **Diagnostics:** reports device/API/ABI, runtime state, camera IDs, hardware levels, and supported SurfaceTexture output sizes where permission allows inspection.
