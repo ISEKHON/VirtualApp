@@ -107,7 +107,7 @@ public class NewHomeActivity extends AppCompatActivity {
                         }
                         mUiHandler.postDelayed(() -> {
                             appData.isLoading = false;
-                            mAdapter.notifyItemChanged(position);
+                            mAdapter.notifyDataSetChanged();
                         }, 3000);
                     }
                 }

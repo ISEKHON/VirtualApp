@@ -26,5 +26,6 @@ LOCAL_SRC_FILES := Jni/VAJni.cpp \
 LOCAL_LDLIBS := -llog -latomic
 LOCAL_STATIC_LIBRARIES := fb
 
+LOCAL_LDFLAGS += -Wl,-z,max-page-size=16384
 include $(BUILD_SHARED_LIBRARY)
 include $(MAIN_LOCAL_PATH)/fb/Android.mk
